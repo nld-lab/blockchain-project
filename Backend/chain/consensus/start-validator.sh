@@ -62,4 +62,5 @@ exec geth \
   --mine \
   --miner.etherbase "$VALIDATOR_ADDRESS" \
   --syncmode full \
+  --snapshot=false \
   --verbosity 3

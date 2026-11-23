@@ -16,11 +16,27 @@ function upsert(content, key, value) {
   return `${content.replace(/\s*$/, "")}\n${line}\n`;
 }
 
+function isIndexing(error) {
+  return String(error?.message || error).includes("transaction indexing is in progress");
+}
+
+async function waitUntilDeployed(contract) {
+  for (let attempt = 0; attempt < 30; attempt += 1) {
+    try {
+      await contract.waitForDeployment();
+      return;
+    } catch (error) {
+      if (!isIndexing(error) || attempt === 29) throw error;
+      await new Promise((resolve) => setTimeout(resolve, 1000));
+    }
+  }
+}
+
 async function main() {
   const { ethers } = await network.connect();
   const factory = await ethers.getContractFactory("Voting");
   const contract = await factory.deploy();
-  await contract.waitForDeployment();
+  await waitUntilDeployed(contract);
   const address = await contract.getAddress();
   console.log(address);
 

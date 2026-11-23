@@ -120,7 +120,7 @@ for (let number = 0; number <= latest; number += 1) {
 
 console.log("\nEn attente des prochains blocs…");
 
-provider.on("block", async (number) => {
+void provider.on("block", async (number) => {
   try {
     const block = await provider.getBlock(number);
     const { heading, securityHashes } = await readBlock(block);
