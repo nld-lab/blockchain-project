@@ -123,7 +123,7 @@ export async function readJournal(chain = getContract()) {
     ["ElectionCreated", chain.filters.ElectionCreated()],
     ["ElectionOpened", chain.filters.ElectionOpened()],
     ["ElectionClosed", chain.filters.ElectionClosed()],
-    ["ResultsPublished", chain.filters.ResultsPublished()],
+    ["ResultsdPublished", chain.filters.ResultsPublished()],
     ["VoterRegistered", chain.filters.VoterRegistered()],
     ["VoteCast", chain.filters.VoteCast()],
   ];

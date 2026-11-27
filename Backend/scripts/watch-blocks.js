@@ -7,6 +7,23 @@ const rpcUrl = process.env.RPC_URL || "http://127.0.0.1:8545";
 const provider = new JsonRpcProvider(rpcUrl);
 const contractInterface = new Interface(votingAbi);
 const innerWidth = 42;
+const useColor = Boolean(process.stdout.isTTY) && !process.env.NO_COLOR;
+
+function paint(text, code) {
+  return useColor ? `\x1b[${code}m${text}\x1b[0m` : text;
+}
+
+function headingCode(heading) {
+  if (heading.includes("Vote")) return "1;32";
+  if (heading.includes("Inscription")) return "1;36";
+  if (heading.includes("Genesis")) return "1;90";
+  if (heading.includes("Publication")) return "1;35";
+  if (heading.includes("Clôture")) return "1;31";
+  if (heading.includes("Ouverture") || heading.includes("Création")) return "1;33";
+  if (heading.includes("Déploiement")) return "1;34";
+  if (heading.includes("Vide")) return "2";
+  return "1";
+} 
 
 const actionLabels = {
   createElection: "Création du scrutin",
@@ -61,10 +78,10 @@ function signerLabel(address) {
 }
 
 function printHashes(block, securityHashes) {
-  console.log(`Previous  ${block.parentHash}`);
-  console.log(`Hash      ${block.hash}`);
+  console.log(`${paint("Previous", "36")}  ${paint(block.parentHash, "2")}`);
+  console.log(`${paint("Hash", "32")}      ${block.hash}`);
   for (const securityHash of securityHashes) {
-    console.log(`Security  ${securityHash}`);
+    console.log(`${paint("Security", "33")}  ${securityHash}`);
   }
 }
 
@@ -75,37 +92,40 @@ async function printConsensus(blockNumber) {
       provider.send("clique_getSigner", [hex]),
       provider.send("clique_getSigners", [hex]),
     ]);
-    console.log(`Proposer  ${signerLabel(proposer)}`);
-    console.log(`Signers   ${signers.map(signerLabel).join("  |  ")}`);
+    console.log(`${paint("Proposer", "35")}  ${signerLabel(proposer)}`);
+    console.log(`${paint("Signers", "34")}   ${signers.map(signerLabel).join("  |  ")}`);
   } catch {
     // Le nœud Hardhat seul ne fournit pas les validateurs.
   }
 }
 
 function printReady(heading) {
+  const code = headingCode(heading);
   console.log("");
-  console.log(`┌${"─".repeat(innerWidth)}┐`);
-  console.log(`│ ${heading.padEnd(innerWidth - 2)} │`);
-  console.log(`│ ${"█".repeat(innerWidth - 2)} │`);
-  console.log(`└${"─".repeat(innerWidth)}┘`);
+  console.log(paint(`┌${"─".repeat(innerWidth)}┐`, "36"));
+  console.log(`${paint("│ ", "36")}${paint(heading.padEnd(innerWidth - 2), code)}${paint(" │", "36")}`);
+  console.log(`${paint("│ ", "36")}${paint("█".repeat(innerWidth - 2), "33")}${paint(" │", "36")}`);
+  console.log(paint(`└${"─".repeat(innerWidth)}┘`, "36"));
 }
 
 async function showNew(heading) {
+  const code = headingCode(heading);
+  const visible = heading.slice(0, innerWidth - 2);
   console.log("");
-  console.log(`┌${"─".repeat(innerWidth)}┐`);
-  process.stdout.write("│ ");
-  for (const character of heading.slice(0, innerWidth - 2)) {
-    process.stdout.write(character);
+  console.log(paint(`┌${"─".repeat(innerWidth)}┐`, "36"));
+  process.stdout.write(paint("│ ", "36"));
+  for (const character of visible) {
+    process.stdout.write(paint(character, code));
     await sleep(16);
   }
-  process.stdout.write(`${" ".repeat(Math.max(0, innerWidth - 2 - heading.length))} │\n`);
-  process.stdout.write("│ ");
+  process.stdout.write(`${" ".repeat(Math.max(0, innerWidth - 2 - visible.length))}${paint(" │", "36")}\n`);
+  process.stdout.write(paint("│ ", "36"));
   for (const cell of "█".repeat(innerWidth - 2)) {
-    process.stdout.write(cell);
+    process.stdout.write(paint(cell, "33"));
     await sleep(18);
   }
-  process.stdout.write(" │\n");
-  console.log(`└${"─".repeat(innerWidth)}┘`);
+  process.stdout.write(`${paint(" │", "36")}\n`);
+  console.log(paint(`└${"─".repeat(innerWidth)}┘`, "36"));
   await sleep(180);
 }
 
@@ -118,7 +138,7 @@ for (let number = 0; number <= latest; number += 1) {
   await printConsensus(block.number);
 }
 
-console.log("\nEn attente des prochains blocs…");
+console.log(paint("\nEn attente des prochains blocs…", "2"));
 
 void provider.on("block", async (number) => {
   try {
@@ -128,7 +148,7 @@ void provider.on("block", async (number) => {
     printHashes(block, securityHashes);
     await printConsensus(block.number);
   } catch (error) {
-    console.error("Lecture du bloc impossible.");
-    console.error(error.message);
+    console.error(paint("Lecture du bloc impossible.", "31"));
+    console.error(paint(error.message, "31"));
   }
 });
